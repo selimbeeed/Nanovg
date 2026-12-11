@@ -45,8 +45,9 @@ jobs:
           CC="$NDK_BIN/${{ matrix.target }}-clang"
           M=lwjgl3/modules/lwjgl
           SRC=$(find $M/nanovg/src -name "*.c")
-          STB_DIR=$(dirname "$(find lwjgl3/modules -name stb_truetype.h | head -1)")
-          echo "STB headers: $STB_DIR"
+          git clone --depth 1 https://github.com/nothings/stb stbsrc
+          STB_DIR=$PWD/stbsrc
+          ls "$STB_DIR/stb_truetype.h"
           echo "Sources:"; echo "$SRC"
           mkdir -p out/${{ matrix.abi }}
           $CC -shared -fPIC -O2 -DLWJGL_LINUX -DLWJGL_ANDROID \
