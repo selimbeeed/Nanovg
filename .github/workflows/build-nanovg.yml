@@ -45,6 +45,8 @@ jobs:
           CC="$NDK_BIN/${{ matrix.target }}-clang"
           M=lwjgl3/modules/lwjgl
           SRC=$(find $M/nanovg/src -name "*.c")
+          STB_DIR=$(dirname "$(find lwjgl3/modules -name stb_truetype.h | head -1)")
+          echo "STB headers: $STB_DIR"
           echo "Sources:"; echo "$SRC"
           mkdir -p out/${{ matrix.abi }}
           $CC -shared -fPIC -O2 -DLWJGL_LINUX -DLWJGL_ANDROID \
@@ -53,6 +55,7 @@ jobs:
             -I$M/core/src/main/c/linux \
             -I$M/nanovg/src/main/c \
             -I$M/nanovg/src/generated/c \
+            -I$STB_DIR \
             -I$JAVA_HOME/include -I$JAVA_HOME/include/linux \
             $SRC \
             -o out/${{ matrix.abi }}/liblwjgl_nanovg.so \
