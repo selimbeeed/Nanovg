@@ -1,0 +1,64 @@
+name: Build NanoVG for Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      lwjgl_version:
+        description: "LWJGL version tag (must match the LWJGL your Minecraft/launcher uses)"
+        default: "3.3.6"
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: arm64
+            target: aarch64-linux-android24
+          - abi: arm32
+            target: armv7a-linux-androideabi24
+          - abi: x64
+            target: x86_64-linux-android24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: LWJGL/lwjgl3
+          ref: ${{ inputs.lwjgl_version }}
+          path: lwjgl3
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Show NanoVG native sources
+        run: |
+          find lwjgl3/modules/lwjgl/nanovg -name "*.c" -o -name "*.h" | head -100
+          echo "NDK: $ANDROID_NDK_LATEST_HOME"
+
+      - name: Compile liblwjgl_nanovg.so
+        run: |
+          set -e
+          NDK_BIN="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          CC="$NDK_BIN/${{ matrix.target }}-clang"
+          M=lwjgl3/modules/lwjgl
+          SRC=$(find $M/nanovg/src -name "*.c")
+          echo "Sources:"; echo "$SRC"
+          mkdir -p out/${{ matrix.abi }}
+          $CC -shared -fPIC -O2 -DLWJGL_LINUX -DLWJGL_ANDROID \
+            -I$M/core/src/main/c \
+            -I$M/core/src/generated/c \
+            -I$M/core/src/main/c/linux \
+            -I$M/nanovg/src/main/c \
+            -I$M/nanovg/src/generated/c \
+            -I$JAVA_HOME/include -I$JAVA_HOME/include/linux \
+            $SRC \
+            -o out/${{ matrix.abi }}/liblwjgl_nanovg.so \
+            -lGLESv3 -llog -ldl -lm
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: liblwjgl_nanovg-${{ matrix.abi }}
+          path: out/${{ matrix.abi }}/liblwjgl_nanovg.so
